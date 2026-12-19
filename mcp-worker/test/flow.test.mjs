@@ -57,3 +57,21 @@ test("claims and conflicting writes do not duplicate or lose saved results",asyn
   assert.equal(answers.filter(x=>x.earned===1).length,1);
   assert.equal((await s.read()).state.players["pilot-a"].points,1);
 });
+
+test("GitHub storage trims a pasted fine-grained credential and uses conditional writes", async () => {
+  const {githubStore}=await import("../src/index.mjs");
+  const fake="github_"+"pat_"+"a".repeat(64);
+  const seen=[];
+  const store=githubStore("  "+fake+"\n",(url,init)=>{
+    seen.push({url,init});
+    if(init.method==="PUT") return Promise.resolve(new Response(null,{status:409}));
+    return Promise.resolve(Response.json({size:40,sha:"state-sha",encoding:"base64",
+      content:btoa(JSON.stringify({schema:1,players:{},receipts:{}}))}));
+  });
+  const {state,version}=await store.read();
+  assert.equal(await store.write(state,version),false);
+  assert.equal(seen[0].init.headers.Authorization,"Bearer "+fake);
+  assert.equal(seen[0].init.redirect,"manual");
+  assert.equal(JSON.parse(seen[1].init.body).sha,"state-sha");
+  assert.throws(()=>githubStore("invalid"),/STORAGE_TOKEN_FORMAT/);
+});

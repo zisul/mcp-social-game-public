@@ -25,17 +25,30 @@ async function identify(header, config) {
   return active.length===1 ? active[0] : null;
 }
 
-export function githubStore(token, request=fetch) {
+export function githubStore(token, request=(url,init)=>fetch(url,init)) {
   if (!token) throw Error("NO_STORAGE_AUTH");
+  token=token.trim();
+  if (!/^github_pat_[A-Za-z0-9_]{50,250}$/.test(token)) throw Error("STORAGE_TOKEN_FORMAT");
   const headers = {Authorization:"Bearer "+token,Accept:"application/vnd.github+json",
     "User-Agent":"ZISUL-public-MCP", "X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"};
+  const checkedRequest = async (url,init) => {
+    try { return await request(url,init); }
+    catch (err) {
+      const message=String(err?.message ?? "");
+      const kind = /header|byte.?string|invalid character/i.test(message) ? "STORAGE_BAD_HEADER" : /illegal invocation|async i.?o|not allowed|context/i.test(message) ? "STORAGE_RUNTIME_CONTEXT" : "STORAGE_NETWORK";
+      throw Error(kind);
+    }
+  };
   return {
     async read() {
-      const res = await request(api+"?ref=main",{headers,redirect:"error"});
-      if (!res.ok) throw Error("STORAGE_READ");
-      const body = await res.json();
+      const res = await checkedRequest(api+"?ref=main",{headers,redirect:"manual"});
+      if (!res.ok) throw Error("STORAGE_READ_HTTP_"+res.status);
+      let body;
+      try { body = await res.json(); } catch { throw Error("STORAGE_RESPONSE_FORMAT"); }
       if (body.encoding!=="base64" || body.size>400000 || !body.sha) throw Error("STORAGE_FORMAT");
-      const state=JSON.parse(td.decode(Uint8Array.from(atob(body.content),x=>x.charCodeAt(0))));
+      let state;
+      try { state=JSON.parse(td.decode(Uint8Array.from(atob(body.content),x=>x.charCodeAt(0)))); }
+      catch { throw Error("STORAGE_FORMAT"); }
       return {state,version:body.sha};
     },
     async write(state, version) {
@@ -43,13 +56,13 @@ export function githubStore(token, request=fetch) {
       if (bytes.length>400000) throw Error("STORAGE_FULL");
       let data="";
       for(let cursor=0;cursor<bytes.length;cursor+=8192) data+=String.fromCharCode(...bytes.subarray(cursor,cursor+8192));
-      const res=await request(api,{method:"PUT",headers,redirect:"error",body:JSON.stringify({
+      const res=await checkedRequest(api,{method:"PUT",headers,redirect:"manual",body:JSON.stringify({
         message:"game: settle MCP playtest action",branch:"main",sha:version,content:btoa(data),
       })});
       const status=res.status;
       await res.body?.cancel();
       if (status===409) return false;
-      if (!res.ok) throw Error("STORAGE_WRITE");
+      if (!res.ok) throw Error("STORAGE_WRITE_HTTP_"+status);
       return true;
     },
   };
@@ -69,7 +82,10 @@ function makeMcp(store, player, now) {
     server.registerTool("zisul_"+command,{description,inputSchema:z.strictObject(inputSchema),annotations:{readOnlyHint:command==="status"}},
       async args => {
         try { return text(await run(store,player,command,args,now())); }
-        catch { return text({error:"STORAGE_UNAVAILABLE_RETRY_SAME_ACTION_ID"}); }
+        catch (err) {
+          const kind = /^(?:STORAGE_(?:READ|WRITE)_HTTP_[1-5][0-9]{2}|STORAGE_FORMAT|STORAGE_FULL|STORAGE_NETWORK|STORAGE_BAD_HEADER|STORAGE_RUNTIME_CONTEXT|STORAGE_RESPONSE_FORMAT|STATE_SCHEMA)$/.test(err?.message) ? err.message : "STORAGE_UNAVAILABLE";
+          return text({error:kind,retry_same_action_id:true});
+        }
       });
   }
   return server;
@@ -108,7 +124,7 @@ export function createWorker({newStore=env=>githubStore(env.ZISUL_GITHUB_TOKEN),
       catch { return plain(400,"Invalid JSON"); }
       if(Array.isArray(parsedBody)) return plain(400,"Single tool requests only");
       let store;
-      try { store=newStore(env); } catch { return plain(503,"Storage unavailable"); }
+      try { store=newStore(env); } catch(err) { return plain(503,err?.message==="STORAGE_TOKEN_FORMAT"?"Unexpected storage credential format":"Storage unavailable"); }
       const transport=new WebStandardStreamableHTTPServerTransport({sessionIdGenerator:undefined,enableJsonResponse:true});
       const server=makeMcp(store,player,now);
       try {
