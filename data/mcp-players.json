@@ -3,7 +3,11 @@
   "players": {
     "qa-c08ed7-a": {
       "points": 0,
-      "activity": null,
+      "activity": {
+        "ready_at": 1797667435,
+        "helper": null,
+        "rule": "rest-v1"
+      },
       "last_result": null
     },
     "qa-c08ed7-b": {
@@ -25,6 +29,15 @@
       "result": {
         "player": "qa-c08ed7-b",
         "joined": true
+      }
+    },
+    "qa-c08ed7-a:28e3c1bd-f653-4944-8579-09052529fbad": {
+      "intent": "[\"start\",null]",
+      "result": {
+        "player": "qa-c08ed7-a",
+        "ready_at": 1797667435,
+        "helper": null,
+        "rule": "rest-v1"
       }
     }
   }
