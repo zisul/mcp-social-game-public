@@ -39,7 +39,11 @@
     },
     "g-52c24f690afd033a710b6ca7": {
       "points": 0,
-      "activity": null,
+      "activity": {
+        "ready_at": 1797671037,
+        "helper": null,
+        "rule": "rest-v1"
+      },
       "last_result": null
     }
   },
@@ -134,6 +138,15 @@
       "result": {
         "player": "g-52c24f690afd033a710b6ca7",
         "joined": true
+      }
+    },
+    "g-52c24f690afd033a710b6ca7:play-25e7fbfe9f1c419fb9faaf7a": {
+      "intent": "[\"start\",null]",
+      "result": {
+        "player": "g-52c24f690afd033a710b6ca7",
+        "ready_at": 1797671037,
+        "helper": null,
+        "rule": "rest-v1"
       }
     }
   }
