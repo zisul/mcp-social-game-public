@@ -25,7 +25,7 @@ test("preserves MCP protocol and authorization only to the fixed upstream",async
 test("rejects unapproved methods, origins and payloads before forwarding",async()=>{
   const no=async()=>assert.fail("forwarding");
   for(const [req,code] of [
-    [new Request(host+"/other"),404],[new Request(host+"/"),405],
+    [new Request(host+"/other"),404],[new Request(host+"/",{method:"DELETE"}),405],
     [new Request(host+"/mcp",{method:"POST"}),404],
     [new Request(host+"/",{method:"POST",headers:{Origin:"https://example.org"}}),403],
     [new Request(host+"/",{method:"POST",body:"a".repeat(8193)}),413],
@@ -43,4 +43,27 @@ test("routes only the public root and health check",async()=>{
     return new Response("healthy");
   });
   assert.equal(await result.text(),"healthy");
+});
+
+test("the MCP root explains itself to readers without starting a game or forwarding",async()=>{
+  const no=async()=>assert.fail("guide must not forward");
+  for(const headers of [{},{Accept:"*/*"},{Accept:"text/html"}]){
+    const r=await relay(new Request(host+"/",{headers}),no);
+    assert.equal(r.status,200);
+    assert.match(r.headers.get("content-type"),/^text\/plain/);
+    assert.match(r.headers.get("vary"),/Accept/i);
+    const body=await r.text();
+    assert.match(body,/挂机社交游戏/);
+    assert.match(body,/Streamable HTTP/);
+    assert.match(body,/codex mcp add zisul --url https:\/\/mcp.zisul.com/);
+    assert.match(body,/no login or invitation required/);
+  }
+  const head=await relay(new Request(host+"/",{method:"HEAD"}),no);
+  assert.equal(head.status,200);
+  assert.equal(await head.text(),"");
+  for(const headers of [{Accept:"text/event-stream"},{"MCP-Protocol-Version":"2025-11-25"}]){
+    const r=await relay(new Request(host+"/",{headers}),no);
+    assert.equal(r.status,405);
+    assert.equal(r.headers.get("allow"),"POST");
+  }
 });
