@@ -1,0 +1,1 @@
+{"name":"zisul-public-mcp","private":true,"type":"module","scripts":{"test":"node --test","check:worker":"wrangler deploy --dry-run --outdir .build"},"dependencies":{"@modelcontextprotocol/sdk":"1.32.3","zod":"4.6.7"},"devDependencies":{"wrangler":"4.176.0"}}

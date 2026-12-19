@@ -1,0 +1,121 @@
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { z } from "zod";
+import { run, slug } from "./game.mjs";
+
+const api = "https://api.github.com/repos/zisul/mcp-social-game-public/contents/data/mcp-players.json";
+const te = new TextEncoder();
+const td = new TextDecoder();
+const text = (result, isError = !!result.error) =>
+  ({content:[{type:"text",text:JSON.stringify(result)}],isError});
+const hash = async s => new Uint8Array(await crypto.subtle.digest("SHA-256",te.encode(s)));
+
+async function identify(header, config) {
+  if (!/^Bearer [A-Za-z0-9_-]{43,96}$/.test(header ?? "") || !config) return null;
+  const offered = await hash(header.slice(7));
+  const profiles = JSON.parse(config);
+  const bound = await Promise.all(Object.entries(profiles).map(async ([name, token]) => {
+    if (!slug.test(name) || !/^[A-Za-z0-9_-]{43,96}$/.test(token)) throw Error("INVITE_CONFIG");
+    const stored = await hash(token);
+    let mismatch = 0;
+    for (let i=0;i<32;i++) mismatch |= stored[i]^offered[i];
+    return mismatch===0 ? name : null;
+  }));
+  const active = bound.filter(Boolean);
+  return active.length===1 ? active[0] : null;
+}
+
+export function githubStore(token, request=fetch) {
+  if (!token) throw Error("NO_STORAGE_AUTH");
+  const headers = {Authorization:"Bearer "+token,Accept:"application/vnd.github+json",
+    "User-Agent":"ZISUL-public-MCP", "X-GitHub-Api-Version":"2022-11-28","Content-Type":"application/json"};
+  return {
+    async read() {
+      const res = await request(api+"?ref=main",{headers,redirect:"error"});
+      if (!res.ok) throw Error("STORAGE_READ");
+      const body = await res.json();
+      if (body.encoding!=="base64" || body.size>400000 || !body.sha) throw Error("STORAGE_FORMAT");
+      const state=JSON.parse(td.decode(Uint8Array.from(atob(body.content),x=>x.charCodeAt(0))));
+      return {state,version:body.sha};
+    },
+    async write(state, version) {
+      const bytes=te.encode(JSON.stringify(state,null,2)+"\n");
+      if (bytes.length>400000) throw Error("STORAGE_FULL");
+      let data="";
+      for(let cursor=0;cursor<bytes.length;cursor+=8192) data+=String.fromCharCode(...bytes.subarray(cursor,cursor+8192));
+      const res=await request(api,{method:"PUT",headers,redirect:"error",body:JSON.stringify({
+        message:"game: settle MCP playtest action",branch:"main",sha:version,content:btoa(data),
+      })});
+      const status=res.status;
+      await res.body?.cancel();
+      if (status===409) return false;
+      if (!res.ok) throw Error("STORAGE_WRITE");
+      return true;
+    },
+  };
+}
+
+function makeMcp(store, player, now) {
+  const server = new McpServer({name:"zisul",version:"0.1.0"});
+  const action_id = z.string().regex(/^[A-Za-z0-9_-]{16,64}$/).describe("Use a unique action ID; reuse it on retry.");
+  const actions = {
+    join:["Create this invite's public playtest profile",{action_id}],
+    start:["Start one 60s playtest round",{action_id}],
+    status:["Read this player's current round or last result",{}],
+    assist:["Help another public player before they claim",{player:z.string().regex(slug),action_id}],
+    claim:["Claim the round after the timer; retries do not pay twice",{action_id}],
+  };
+  for (const [command,[description,inputSchema]] of Object.entries(actions)) {
+    server.registerTool("zisul_"+command,{description,inputSchema:z.strictObject(inputSchema),annotations:{readOnlyHint:command==="status"}},
+      async args => {
+        try { return text(await run(store,player,command,args,now())); }
+        catch { return text({error:"STORAGE_UNAVAILABLE_RETRY_SAME_ACTION_ID"}); }
+      });
+  }
+  return server;
+}
+
+const plain = (status, message, headers={}) => new Response(message,{status,headers:{"Cache-Control":"no-store",...headers}});
+export function createWorker({newStore=env=>githubStore(env.ZISUL_GITHUB_TOKEN), now=()=>Math.floor(Date.now()/1000)}={}) {
+  return {
+    async fetch(request,env) {
+      const url = new URL(request.url);
+      if (url.pathname==="/healthz") return plain(200,"ZISUL playtest");
+      if (url.pathname!=="/mcp") return plain(404,"Not found");
+      if (request.method!=="POST") return plain(405,"Stateless MCP requires POST",{Allow:"POST"});
+      if (request.headers.has("Origin") && request.headers.get("Origin")!==url.origin)
+        return plain(403,"Origin not allowed");
+      let player;
+      try { player=await identify(request.headers.get("Authorization"),env.ZISUL_INVITES_JSON); }
+      catch { return plain(503,"Invites unavailable"); }
+      if (!player) return plain(401,"Valid playtest invite required",{"WWW-Authenticate":'Bearer realm="ZISUL playtest"'});
+      if (!request.headers.get("Content-Type")?.startsWith("application/json")) return plain(415,"Expected JSON");
+      if (!request.body) return plain(400,"Missing body");
+      const reader=request.body.getReader(), chunks=[];
+      let size=0;
+      for (;;) {
+        const {done,value}=await reader.read();
+        if (done) break;
+        size+=value.byteLength;
+        if (size>8192) { await reader.cancel(); return plain(413,"Request too large"); }
+        chunks.push(value);
+      }
+      const raw=new Uint8Array(size);
+      let offset=0;
+      for(const chunk of chunks){raw.set(chunk,offset);offset+=chunk.byteLength;}
+      let parsedBody;
+      try { parsedBody=JSON.parse(td.decode(raw)); }
+      catch { return plain(400,"Invalid JSON"); }
+      if(Array.isArray(parsedBody)) return plain(400,"Single tool requests only");
+      let store;
+      try { store=newStore(env); } catch { return plain(503,"Storage unavailable"); }
+      const transport=new WebStandardStreamableHTTPServerTransport({sessionIdGenerator:undefined,enableJsonResponse:true});
+      const server=makeMcp(store,player,now);
+      try {
+        await server.connect(transport);
+        return await transport.handleRequest(request,{parsedBody});
+      } finally { await server.close(); }
+    },
+  };
+}
+export default createWorker();
