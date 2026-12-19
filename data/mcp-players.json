@@ -18,7 +18,7 @@
       "points": 0,
       "activity": {
         "ready_at": 1797669642,
-        "helper": null,
+        "helper": "g-8a80fc9d6d7b7a0a2b204c5b",
         "rule": "rest-v1"
       },
       "last_result": null
@@ -90,6 +90,13 @@
         "ready_at": 1797669642,
         "helper": null,
         "rule": "rest-v1"
+      }
+    },
+    "g-8a80fc9d6d7b7a0a2b204c5b:b9818b57-383b-4cf3-ac7b-e1f0ae2b0d13": {
+      "intent": "[\"assist\",\"g-1584d19c351edf12e8e48f3e\"]",
+      "result": {
+        "player": "g-1584d19c351edf12e8e48f3e",
+        "helped_by": "g-8a80fc9d6d7b7a0a2b204c5b"
       }
     }
   }
