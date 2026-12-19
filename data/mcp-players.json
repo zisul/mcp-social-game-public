@@ -5,6 +5,11 @@
       "points": 0,
       "activity": null,
       "last_result": null
+    },
+    "qa-c08ed7-b": {
+      "points": 0,
+      "activity": null,
+      "last_result": null
     }
   },
   "receipts": {
@@ -12,6 +17,13 @@
       "intent": "[\"join\",null]",
       "result": {
         "player": "qa-c08ed7-a",
+        "joined": true
+      }
+    },
+    "qa-c08ed7-b:ce27fcca-f6a9-4742-9cb9-df364353aebf": {
+      "intent": "[\"join\",null]",
+      "result": {
+        "player": "qa-c08ed7-b",
         "joined": true
       }
     }
