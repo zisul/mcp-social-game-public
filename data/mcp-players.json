@@ -38,13 +38,12 @@
       "last_result": null
     },
     "g-52c24f690afd033a710b6ca7": {
-      "points": 0,
-      "activity": {
-        "ready_at": 1797671037,
-        "helper": null,
-        "rule": "rest-v1"
-      },
-      "last_result": null
+      "points": 1,
+      "activity": null,
+      "last_result": {
+        "earned": 1,
+        "helper": null
+      }
     }
   },
   "receipts": {
@@ -147,6 +146,15 @@
         "ready_at": 1797671037,
         "helper": null,
         "rule": "rest-v1"
+      }
+    },
+    "g-52c24f690afd033a710b6ca7:claim-6bd750b4c7f342f38a61f17b": {
+      "intent": "[\"claim\",null]",
+      "result": {
+        "player": "g-52c24f690afd033a710b6ca7",
+        "points": 1,
+        "earned": 1,
+        "helper": null
       }
     }
   }
