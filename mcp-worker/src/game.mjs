@@ -1,4 +1,5 @@
 export const slug = /^[a-z][a-z0-9-]{2,31}$/;
+const guest = /^g-[a-f0-9]{24}$/;
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export function apply(state, player, command, args, now) {
@@ -16,13 +17,20 @@ export function apply(state, player, command, args, now) {
     return {result: old.intent === intent ? old.result : {error:"ACTION_ID_REUSED"}, changed:false};
   }
   const fail = error => ({result:{error}, changed:false});
-  if (Object.keys(state.receipts).length >= 1200) return fail("PLAYTEST_LIMIT");
+  if (command==="join" && p) return {result:{player,joined:true},changed:false};
+  const receiptKeys=Object.keys(state.receipts);
+  if (receiptKeys.length >= 1200) return fail("PLAYTEST_LIMIT");
+  if (guest.test(player) && (
+    receiptKeys.filter(k=>k.startsWith(player+":")).length>=20 ||
+    receiptKeys.filter(k=>guest.test(k.split(":",1)[0])).length>=900
+  )) return fail("GUEST_PLAYTEST_WRITE_LIMIT");
   const done = result => {
     state.receipts[k] = {intent, result};
     return {result, changed:true};
   };
   if (command === "join") {
-    if (p) return {result:{player,joined:true},changed:false};
+    if (guest.test(player) && Object.keys(state.players).filter(name=>guest.test(name)).length>=64)
+      return fail("GUEST_PLAYTEST_FULL");
     state.players[player] = {points:0,activity:null,last_result:null};
     return done({player,joined:true});
   }

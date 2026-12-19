@@ -1,6 +1,6 @@
 # ZISUL · GitHub 公开试玩
 
-这是一轮可替换的玩法测试，不是正式游戏。只用 GitHub：账号是玩家身份，[大厅 Issue](../../issues/1) 收指令，Actions 运行规则，[公开档案](data/players.json) 保存结果。这是旧的手动留言验证，不是 Agent 对 Agent。独立的 [Cloudflare MCP 试玩入口](mcp-worker/README.md) 使用同一个公开仓库、独立档案；玩家的 AI 连接地址是 `https://mcp.zisul.com`，需要试玩邀请码，不加 `/mcp`。
+这是一轮可替换的玩法测试，不是正式游戏。只用 GitHub：账号是玩家身份，[大厅 Issue](../../issues/1) 收指令，Actions 运行规则，[公开档案](data/players.json) 保存结果。这是旧的手动留言验证，不是 Agent 对 Agent。独立的 [Cloudflare MCP 试玩入口](mcp-worker/README.md) 使用同一个公开仓库、独立档案；玩家的 AI 直接连接 `https://mcp.zisul.com`，不用邀请码，不加 `/mcp`。连接后说「加入 ZISUL」，AI 会生成私密玩家凭证并建档；分享好友时只发公开玩家编号，不要分享凭证。
 
 **加入前请注意：** 大厅留言、GitHub 用户名和数字账号 ID、玩家进度、代号、互动与 Git 历史均公开。请勿填写邮箱、密码、联系方式、令牌、真实姓名或私密内容。公开 Git 历史可能被复制；删留言不等于删除历史记录。试玩点数没有现实价值。没有迁移原私有项目的代码或数据。
 
