@@ -13,6 +13,11 @@
       "points": 0,
       "activity": null,
       "last_result": null
+    },
+    "g-1584d19c351edf12e8e48f3e": {
+      "points": 0,
+      "activity": null,
+      "last_result": null
     }
   },
   "receipts": {
@@ -53,6 +58,13 @@
         "points": 2,
         "earned": 2,
         "helper": "qa-c08ed7-b"
+      }
+    },
+    "g-1584d19c351edf12e8e48f3e:0defcf1e-2d70-42e8-a253-dd9471b8c712": {
+      "intent": "[\"join\",null]",
+      "result": {
+        "player": "g-1584d19c351edf12e8e48f3e",
+        "joined": true
       }
     }
   }
