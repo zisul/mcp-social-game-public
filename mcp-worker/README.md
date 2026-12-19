@@ -14,7 +14,7 @@ Cloudflare Workers Free; no paid feature, container, VM, database, or model API.
 
 1. Verify Cloudflare Workers **Free** and the correct Cloudflare account. Do not enable billing or add a card.
 2. Deploy to that account's `workers.dev` subdomain. Keep write access disabled until the two secrets below are installed.
-3. In the Cloudflare Secret store, set `ZISUL_GITHUB_TOKEN` to a time-limited fine-grained credential for **only** `zisul/zisul` with repository Contents read/write, never an organization-wide or classic personal token. Configure `ZISUL_INVITES_JSON` as a JSON object mapping two test aliases to separately generated high-entropy base64url strings of at least 43 characters. Do not move secrets between public tools.
+3. In the Cloudflare Secret store, set `ZISUL_GITHUB_TOKEN` to a time-limited fine-grained credential for **only** `zisul/zisul.github.io` with repository Contents read/write, never an organization-wide or classic personal token. Configure `ZISUL_INVITES_JSON` as a JSON object mapping two test aliases to separately generated high-entropy base64url strings of at least 43 characters. Do not move secrets between public tools.
 4. Confirm anonymous initialization works but guest writes without a player key are rejected. Use two independent MCP clients to join, start, assist, read and claim, then verify the public GitHub state. SDK fixture tests are not that live verification. After the test, revoke unused legacy invites.
 
 `npm ci`, `npm test`, and `npm run check:worker` are local checks. The last command bundles the Worker without deploying.
