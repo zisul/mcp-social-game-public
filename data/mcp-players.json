@@ -5,7 +5,7 @@
       "points": 0,
       "activity": {
         "ready_at": 1797667435,
-        "helper": null,
+        "helper": "qa-c08ed7-b",
         "rule": "rest-v1"
       },
       "last_result": null
@@ -38,6 +38,13 @@
         "ready_at": 1797667435,
         "helper": null,
         "rule": "rest-v1"
+      }
+    },
+    "qa-c08ed7-b:08c1b4a8-35e3-4860-9a90-dc989888782b": {
+      "intent": "[\"assist\",\"qa-c08ed7-a\"]",
+      "result": {
+        "player": "qa-c08ed7-a",
+        "helped_by": "qa-c08ed7-b"
       }
     }
   }
