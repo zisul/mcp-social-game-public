@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {relay} from "./netlify/functions/relay.mjs";
+import {config,relay} from "./netlify/functions/relay.mjs";
 const host="https://mcp.zisul.com";
 test("preserves MCP protocol and authorization only to the fixed upstream",async()=>{
-  const req=new Request(host+"/mcp?cannot_change_worker=yes",{method:"POST",body:"{}",headers:{
+  const req=new Request(host+"/?cannot_change_worker=yes",{method:"POST",body:"{}",headers:{
     "Authorization":"Bearer mock-invite","Accept":"application/json, text/event-stream",
     "MCP-Protocol-Version":"2025-06-18","Content-Type":"application/json","Origin":host,
     "Cookie":"never forward me","X-Arbitrary":"never forward me"}});
@@ -25,11 +25,22 @@ test("preserves MCP protocol and authorization only to the fixed upstream",async
 test("rejects unapproved methods, origins and payloads before forwarding",async()=>{
   const no=async()=>assert.fail("forwarding");
   for(const [req,code] of [
-    [new Request(host+"/other"),404],[new Request(host+"/mcp"),405],
-    [new Request(host+"/mcp",{method:"POST",headers:{Origin:"https://example.org"}}),403],
-    [new Request(host+"/mcp",{method:"POST",body:"a".repeat(8193)}),413],
+    [new Request(host+"/other"),404],[new Request(host+"/"),405],
+    [new Request(host+"/mcp",{method:"POST"}),404],
+    [new Request(host+"/",{method:"POST",headers:{Origin:"https://example.org"}}),403],
+    [new Request(host+"/",{method:"POST",body:"a".repeat(8193)}),413],
   ])assert.equal((await relay(req,no)).status,code);
 });
 test("does not forward credentials to redirected destinations",async()=>{
-  assert.equal((await relay(new Request(host+"/mcp",{method:"POST"}),async()=>new Response(null,{status:302,headers:{Location:"https://example.org"}}))).status,502);
+  assert.equal((await relay(new Request(host+"/",{method:"POST"}),async()=>new Response(null,{status:302,headers:{Location:"https://example.org"}}))).status,502);
+});
+
+test("routes only the public root and health check",async()=>{
+  assert.deepEqual(config.path,["/","/healthz"]);
+  const result=await relay(new Request(host+"/healthz",{headers:{Authorization:"Bearer do-not-forward"}}),async(url,init)=>{
+    assert.equal(url,"https://zisul-public-mcp.zisul-public-mcp.workers.dev/healthz");
+    assert.equal(init.headers.get("authorization"),null);
+    return new Response("healthy");
+  });
+  assert.equal(await result.text(),"healthy");
 });
