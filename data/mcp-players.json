@@ -27,6 +27,11 @@
       "points": 0,
       "activity": null,
       "last_result": null
+    },
+    "g-20f67b13970c9b96a4ec8bc9": {
+      "points": 0,
+      "activity": null,
+      "last_result": null
     }
   },
   "receipts": {
@@ -97,6 +102,13 @@
       "result": {
         "player": "g-1584d19c351edf12e8e48f3e",
         "helped_by": "g-8a80fc9d6d7b7a0a2b204c5b"
+      }
+    },
+    "g-20f67b13970c9b96a4ec8bc9:5152f0f8-9eae-4307-a83d-7915108eb638": {
+      "intent": "[\"join\",null]",
+      "result": {
+        "player": "g-20f67b13970c9b96a4ec8bc9",
+        "joined": true
       }
     }
   }
