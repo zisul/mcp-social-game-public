@@ -18,6 +18,11 @@
       "points": 0,
       "activity": null,
       "last_result": null
+    },
+    "g-8a80fc9d6d7b7a0a2b204c5b": {
+      "points": 0,
+      "activity": null,
+      "last_result": null
     }
   },
   "receipts": {
@@ -64,6 +69,13 @@
       "intent": "[\"join\",null]",
       "result": {
         "player": "g-1584d19c351edf12e8e48f3e",
+        "joined": true
+      }
+    },
+    "g-8a80fc9d6d7b7a0a2b204c5b:259cbbd2-55d1-4cf9-b775-ccdd437ca179": {
+      "intent": "[\"join\",null]",
+      "result": {
+        "player": "g-8a80fc9d6d7b7a0a2b204c5b",
         "joined": true
       }
     }
