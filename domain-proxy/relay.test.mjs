@@ -1,0 +1,35 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {relay} from "./netlify/functions/relay.mjs";
+const host="https://mcp.zisul.com";
+test("preserves MCP protocol and authorization only to the fixed upstream",async()=>{
+  const req=new Request(host+"/mcp?cannot_change_worker=yes",{method:"POST",body:"{}",headers:{
+    "Authorization":"Bearer mock-invite","Accept":"application/json, text/event-stream",
+    "MCP-Protocol-Version":"2025-06-18","Content-Type":"application/json","Origin":host,
+    "Cookie":"never forward me","X-Arbitrary":"never forward me"}});
+  const r=await relay(req,async(url,init)=>{
+    assert.equal(url,"https://zisul-public-mcp.zisul-public-mcp.workers.dev/mcp");
+    assert.equal(init.headers.get("authorization"),"Bearer mock-invite");
+    assert.equal(init.headers.get("mcp-protocol-version"),"2025-06-18");
+    assert.equal(init.headers.get("cookie"),null);
+    assert.equal(init.headers.get("x-arbitrary"),null);
+    assert.equal(Buffer.from(init.body).toString(),"{}");
+    assert.equal(init.redirect,"manual");
+    return new Response("No",{status:401,headers:{"WWW-Authenticate":"Bearer","Set-Cookie":"bad"}});
+  });
+  assert.equal(r.status,401);
+  assert.equal(r.headers.get("www-authenticate"),"Bearer");
+  assert.equal(r.headers.get("cache-control"),"no-store");
+  assert.equal(r.headers.get("set-cookie"),null);
+});
+test("rejects unapproved methods, origins and payloads before forwarding",async()=>{
+  const no=async()=>assert.fail("forwarding");
+  for(const [req,code] of [
+    [new Request(host+"/other"),404],[new Request(host+"/mcp"),405],
+    [new Request(host+"/mcp",{method:"POST",headers:{Origin:"https://example.org"}}),403],
+    [new Request(host+"/mcp",{method:"POST",body:"a".repeat(8193)}),413],
+  ])assert.equal((await relay(req,no)).status,code);
+});
+test("does not forward credentials to redirected destinations",async()=>{
+  assert.equal((await relay(new Request(host+"/mcp",{method:"POST"}),async()=>new Response(null,{status:302,headers:{Location:"https://example.org"}}))).status,502);
+});
