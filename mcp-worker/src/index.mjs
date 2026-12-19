@@ -3,7 +3,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { z } from "zod";
 import { run, slug } from "./game.mjs";
 
-const api = "https://api.github.com/repos/zisul/mcp-social-game-public/contents/data/mcp-players.json";
+const api = "https://api.github.com/repositories/1502956646/contents/data/mcp-players.json";
 const te = new TextEncoder();
 const td = new TextDecoder();
 const text = (result, isError = !!result.error) =>
