@@ -72,6 +72,8 @@ test("GitHub storage trims a pasted fine-grained credential and uses conditional
   assert.equal(await store.write(state,version),false);
   assert.equal(seen[0].init.headers.Authorization,"Bearer "+fake);
   assert.equal(seen[0].init.redirect,"manual");
+  assert.equal(seen[0].url,"https://api.github.com/repositories/1502956646/contents/data/mcp-players.json?ref=main");
+  assert.equal(seen[1].url,"https://api.github.com/repositories/1502956646/contents/data/mcp-players.json");
   assert.equal(JSON.parse(seen[1].init.body).sha,"state-sha");
   assert.throws(()=>githubStore("invalid"),/STORAGE_TOKEN_FORMAT/);
 });
