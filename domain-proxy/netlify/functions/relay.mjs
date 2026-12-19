@@ -4,8 +4,9 @@ const response = (status, body, extra={}) => new Response(body, {status,headers:
 
 export async function relay(request, send=(url,init)=>fetch(url,init)) {
   const url=new URL(request.url);
-  if (url.pathname !== "/mcp" && url.pathname !== "/healthz") return response(404,"Not found");
-  const mcp=url.pathname==="/mcp";
+  const mcp=url.pathname==="/";
+  if (!mcp && url.pathname !== "/healthz") return response(404,"Not found");
+  const upstreamPath=mcp?"/mcp":"/healthz";
   if (request.method !== (mcp?"POST":"GET")) return response(405,"Method not allowed",{Allow:mcp?"POST":"GET"});
   const origin=request.headers.get("origin");
   if (origin && origin !== url.origin) return response(403,"Origin not allowed");
@@ -33,7 +34,7 @@ export async function relay(request, send=(url,init)=>fetch(url,init)) {
     body=bytes;
   }
   try {
-    const upstream=await send(WORKER+url.pathname,{method:request.method,body,headers,redirect:"manual",signal:AbortSignal.timeout(15000)});
+    const upstream=await send(WORKER+upstreamPath,{method:request.method,body,headers,redirect:"manual",signal:AbortSignal.timeout(15000)});
     if(upstream.status>=300 && upstream.status<400){await upstream.body?.cancel();return response(502,"Unexpected upstream redirect");}
     const out=new Headers({"Cache-Control":"no-store"});
     for(const n of ["content-type","www-authenticate","allow","mcp-protocol-version","retry-after"]) {
@@ -46,4 +47,4 @@ export async function relay(request, send=(url,init)=>fetch(url,init)) {
 
 export default relayEntry;
 function relayEntry(request){return relay(request);}
-export const config={path:["/mcp","/healthz"]};
+export const config={path:["/","/healthz"]};
