@@ -26,7 +26,7 @@ test("two distinct MCP clients join, assist, see result and claim without manual
   await a.connect(connectAs("pilot-a")); await b.connect(connectAs("pilot-b"));
   const call=async(client,verb,args={})=>JSON.parse((await client.callTool({name:"zisul_"+verb,arguments:args})).content[0].text);
   const act=()=>({action_id:randomUUID()});
-  assert.equal((await a.listTools()).tools.length,5);
+  assert.equal((await a.listTools()).tools.length,6);
   assert.equal((await a.callTool({name:"zisul_join",arguments:{...act(),player:"pilot-b"}})).isError,true);
   await call(a,"join",act()); await call(b,"join",act());
   await call(a,"start",act());
@@ -43,7 +43,7 @@ test("two distinct MCP clients join, assist, see result and claim without manual
   const fresh=new Client({name:"fresh",version:"1"});
   await fresh.connect(connectAs("pilot-a"));
   assert.deepEqual((await call(fresh,"status")).last_result,{earned:2,helper:"pilot-b"});
-  assert.equal((await worker.fetch(new Request(url,{method:"POST",body:"{}"}),env)).status,401);
+  assert.equal((await worker.fetch(new Request(url,{method:"POST",headers:{Authorization:"Bearer wrong"},body:"{}"}),env)).status,401);
   assert.equal((await worker.fetch(new Request(url,{method:"POST",headers:{Origin:"https://not-zisul.example",Authorization:"Bearer "+secrets["pilot-a"]},body:"{}"}),env)).status,403);
   await fresh.close();
 });
@@ -74,4 +74,60 @@ test("GitHub storage trims a pasted fine-grained credential and uses conditional
   assert.equal(seen[0].init.redirect,"manual");
   assert.equal(JSON.parse(seen[1].init.body).sha,"state-sha");
   assert.throws(()=>githubStore("invalid"),/STORAGE_TOKEN_FORMAT/);
+});
+
+test("anonymous connection; guests claim only their own durable profile",async()=>{
+  const store=memory();
+  const worker=createWorker({newStore:()=>store,now:()=>100});
+  const connect=async headers=>{
+    const c=new Client({name:"guest-test",version:"1"});
+    await c.connect(new StreamableHTTPClientTransport(url,{requestInit:{headers},
+      fetch:(input,init)=>worker.fetch(new Request(input,init),{})}));
+    return c;
+  };
+  const a=await connect(), b=await connect();
+  const call=async(c,name,args={})=>JSON.parse((await c.callTool({name:"zisul_"+name,arguments:args})).content[0].text);
+  const id=()=>({action_id:randomUUID()});
+  assert.equal((await a.listTools()).tools.length,6);
+  assert.equal((await call(a,"status")).joined,false);
+  assert.equal((await call(a,"join",id())).error,"PLAYER_KEY_REQUIRED");
+  const keyA=(await call(a,"guest_key")).player_key,keyB=(await call(b,"guest_key")).player_key;
+  assert.notEqual(keyA,keyB);
+  const pA=await call(a,"join",{...id(),player_key:keyA});
+  const pB=await call(b,"join",{...id(),player_key:keyB});
+  assert.notEqual(pA.player,pB.player);
+  assert.equal((await call(a,"join",{...id(),player_key:keyA})).player,pA.player);
+  assert.equal((await call(a,"start",{...id(),player_key:keyA})).rule,"rest-v1");
+  assert.equal((await call(b,"assist",{...id(),player_key:keyB,player:pA.player})).helped_by,pB.player);
+  assert.equal((await call(a,"status",{player_key:keyA})).activity.helper,pB.player);
+  assert.equal((await call(b,"status",{player_key:keyB})).activity,null);
+  assert.equal((await b.callTool({name:"zisul_status",arguments:{player:pA.player}})).isError,true);
+  const fresh=await connect({Authorization:"Bearer "+keyA});
+  assert.equal((await call(fresh,"status")).player,pA.player);
+  assert.equal((await call(fresh,"status",{player_key:keyB})).error,"USE_ONE_PLAYER_CREDENTIAL");
+  const serialized=JSON.stringify((await store.read()).state);
+  assert.ok(!serialized.includes(keyA) && !serialized.includes(keyB));
+  await Promise.all([a.close(),b.close(),fresh.close()]);
+});
+
+test("guest slots are capped without changing existing accounts",async()=>{
+  const store=memory();
+  for(let n=0;n<64;n++) await run(store,"g-"+n.toString(16).padStart(24,"0"),"join",{action_id:randomUUID()},100);
+  assert.equal((await run(store,"g-"+"f".repeat(24),"join",{action_id:randomUUID()},100)).error,"GUEST_PLAYTEST_FULL");
+  assert.equal((await run(store,"pilot-a","join",{action_id:randomUUID()},100)).joined,true);
+});
+
+test("guest write limit preserves reads, rejoining and other identities",async()=>{
+  const store=memory(), player="g-"+"a".repeat(24);
+  for(let i=0;i<20;i++) {
+    const {state,version}=await store.read();
+    state.players[player]={points:0,activity:null,last_result:null};
+    state.receipts[player+":"+randomUUID()]={intent:"fixture",result:{}};
+    await store.write(state,version);
+  }
+  const act=()=>({action_id:randomUUID()});
+  assert.equal((await run(store,player,"start",act(),100)).error,"GUEST_PLAYTEST_WRITE_LIMIT");
+  assert.equal((await run(store,player,"join",act(),100)).joined,true);
+  assert.equal((await run(store,player,"status",{},100)).points,0);
+  assert.equal((await run(store,"pilot-a","join",act(),100)).joined,true);
 });
