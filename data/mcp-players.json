@@ -36,6 +36,11 @@
         "rule": "rest-v1"
       },
       "last_result": null
+    },
+    "g-52c24f690afd033a710b6ca7": {
+      "points": 0,
+      "activity": null,
+      "last_result": null
     }
   },
   "receipts": {
@@ -122,6 +127,13 @@
         "ready_at": 1797670724,
         "helper": null,
         "rule": "rest-v1"
+      }
+    },
+    "g-52c24f690afd033a710b6ca7:join-a45dbfcd911e422385de120d": {
+      "intent": "[\"join\",null]",
+      "result": {
+        "player": "g-52c24f690afd033a710b6ca7",
+        "joined": true
       }
     }
   }
