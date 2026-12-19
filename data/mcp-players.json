@@ -1,1 +1,19 @@
-{"schema":1,"players":{},"receipts":{}}
+{
+  "schema": 1,
+  "players": {
+    "qa-c08ed7-a": {
+      "points": 0,
+      "activity": null,
+      "last_result": null
+    }
+  },
+  "receipts": {
+    "qa-c08ed7-a:8b7a2d84-39dc-48e4-adb9-c457df53c6ab": {
+      "intent": "[\"join\",null]",
+      "result": {
+        "player": "qa-c08ed7-a",
+        "joined": true
+      }
+    }
+  }
+}
