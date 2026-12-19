@@ -16,7 +16,11 @@
     },
     "g-1584d19c351edf12e8e48f3e": {
       "points": 0,
-      "activity": null,
+      "activity": {
+        "ready_at": 1797669642,
+        "helper": null,
+        "rule": "rest-v1"
+      },
       "last_result": null
     },
     "g-8a80fc9d6d7b7a0a2b204c5b": {
@@ -77,6 +81,15 @@
       "result": {
         "player": "g-8a80fc9d6d7b7a0a2b204c5b",
         "joined": true
+      }
+    },
+    "g-1584d19c351edf12e8e48f3e:d296fa53-1594-486a-8a39-54334da7d759": {
+      "intent": "[\"start\",null]",
+      "result": {
+        "player": "g-1584d19c351edf12e8e48f3e",
+        "ready_at": 1797669642,
+        "helper": null,
+        "rule": "rest-v1"
       }
     }
   }
